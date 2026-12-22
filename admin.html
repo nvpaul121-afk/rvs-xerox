@@ -262,43 +262,53 @@
     </div>
 
     <script>
-        const SUPABASE_URL = "https://supabase.co";
-        const SUPABASE_KEY = "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ";
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        var ADMIN_CFG = {
+            url: "https://supabase.co",
+            key: "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ",
+            rates: { bw: 3, color: 15, idcard: 30, upi: '9133665887-3@ybl' },
+            creds: { user: 'admin', pass: 'rvs1234' },
+            stock: []
+        };
 
-        let RATES = { bw: 3, color: 15, idcard: 30, upi: '9133665887-3@ybl' };
-        let ADMIN_CREDS = { user: 'admin', pass: 'rvs1234' };
-        let STOCK_LIST = [];
-        let currentCaptcha = "";
-        let allOrdersCache = [];
+        var dbClient = null;
+        var currentCaptcha = "";
+        var allOrdersCache = [];
+
+        if (window.supabase) {
+            dbClient = window.supabase.createClient(ADMIN_CFG.url, ADMIN_CFG.key);
+        }
 
         async function loadAppConfigFromDB() {
             try {
-                const { data, error } = await supabaseClient.from('app_config').select('*').eq('id', 1).single();
+                if (!dbClient) return;
+                const { data, error } = await dbClient.from('app_config').select('*').eq('id', 1).single();
                 if (!error && data) {
                     if (data.rates) {
-                        RATES = data.rates;
-                        if (!RATES.upi || RATES.upi === '8522868463@ybl') RATES.upi = '9133665887-3@ybl';
+                        ADMIN_CFG.rates = data.rates;
+                        if (!ADMIN_CFG.rates.upi || ADMIN_CFG.rates.upi === '8522868463@ybl') {
+                            ADMIN_CFG.rates.upi = '9133665887-3@ybl';
+                        }
                     }
-                    if (data.creds) ADMIN_CREDS = data.creds;
-                    if (data.stock) STOCK_LIST = data.stock;
+                    if (data.creds) ADMIN_CFG.creds = data.creds;
+                    if (data.stock) ADMIN_CFG.stock = data.stock;
                 }
             } catch (e) {}
         }
 
         async function syncAppConfigToDB() {
-            await supabaseClient.from('app_config').upsert({
+            if (!dbClient) return;
+            await dbClient.from('app_config').upsert({
                 id: 1,
-                rates: RATES,
-                creds: ADMIN_CREDS,
-                stock: STOCK_LIST
+                rates: ADMIN_CFG.rates,
+                creds: ADMIN_CFG.creds,
+                stock: ADMIN_CFG.stock
             });
         }
 
-        window.onload = async () => {
+        window.addEventListener('load', async () => {
             generateCaptcha();
             await loadAppConfigFromDB();
-        };
+        });
 
         function generateCaptcha() {
             const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -318,7 +328,7 @@
                 document.getElementById('captchaInput').value = "";
                 return;
             }
-            if (u === ADMIN_CREDS.user && p === ADMIN_CREDS.pass) {
+            if (u === ADMIN_CFG.creds.user && p === ADMIN_CFG.creds.pass) {
                 document.getElementById('adminLoginView').style.display = 'none';
                 document.getElementById('adminDashboardView').style.display = 'block';
                 document.getElementById('loginPass').value = "";
@@ -344,11 +354,11 @@
         }
 
         async function initAdminDashboard() {
-            document.getElementById('setBwRate').value = RATES.bw;
-            document.getElementById('setColorRate').value = RATES.color;
-            document.getElementById('setIdRate').value = RATES.idcard;
-            document.getElementById('setUpiId').value = RATES.upi || '9133665887-3@ybl';
-            document.getElementById('setNewUser').value = ADMIN_CREDS.user;
+            document.getElementById('setBwRate').value = ADMIN_CFG.rates.bw;
+            document.getElementById('setColorRate').value = ADMIN_CFG.rates.color;
+            document.getElementById('setIdRate').value = ADMIN_CFG.rates.idcard;
+            document.getElementById('setUpiId').value = ADMIN_CFG.rates.upi || '9133665887-3@ybl';
+            document.getElementById('setNewUser').value = ADMIN_CFG.creds.user;
             renderStockTable();
             await cleanupExpiredFiles(false);
             await loadAdminData();
@@ -356,7 +366,7 @@
 
         async function cleanupExpiredFiles(manualAlert = false) {
             const cutoffTime = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-            const { data: oldOrders, error } = await supabaseClient
+            const { data: oldOrders, error } = await dbClient
                 .from('orders')
                 .select('id, file_urls')
                 .lt('created_at', cutoffTime)
@@ -376,9 +386,9 @@
                 }).filter(Boolean);
 
                 if (filePaths.length > 0) {
-                    await supabaseClient.storage.from('rvs-files').remove(filePaths);
+                    await dbClient.storage.from('rvs-files').remove(filePaths);
                 }
-                await supabaseClient.from('orders').update({ file_deleted: true }).eq('id', ord.id);
+                await dbClient.from('orders').update({ file_deleted: true }).eq('id', ord.id);
                 deletedCount++;
             }
 
@@ -388,7 +398,7 @@
 
         function renderStockTable() {
             const tbody = document.getElementById('stockTableBody');
-            tbody.innerHTML = STOCK_LIST.map((item, idx) => `
+            tbody.innerHTML = ADMIN_CFG.stock.map((item, idx) => `
                 <tr>
                     <td><strong>${item.name}</strong></td>
                     <td><span style="font-weight:bold; color:${item.qty <= 2 ? 'red' : 'green'}">${item.qty}</span></td>
@@ -404,7 +414,7 @@
 
         async function addStockItem(e) {
             e.preventDefault();
-            STOCK_LIST.push({
+            ADMIN_CFG.stock.push({
                 name: document.getElementById('stockName').value.trim(),
                 qty: parseInt(document.getElementById('stockQty').value),
                 unit: document.getElementById('stockUnit').value.trim()
@@ -415,20 +425,20 @@
         }
 
         async function updateStock(idx, delta) {
-            STOCK_LIST[idx].qty = Math.max(0, STOCK_LIST[idx].qty + delta);
+            ADMIN_CFG.stock[idx].qty = Math.max(0, ADMIN_CFG.stock[idx].qty + delta);
             renderStockTable();
             await syncAppConfigToDB();
         }
 
         async function deleteStock(idx) {
-            STOCK_LIST.splice(idx, 1);
+            ADMIN_CFG.stock.splice(idx, 1);
             renderStockTable();
             await syncAppConfigToDB();
         }
 
         async function saveRates(e) {
             e.preventDefault();
-            RATES = {
+            ADMIN_CFG.rates = {
                 bw: parseInt(document.getElementById('setBwRate').value),
                 color: parseInt(document.getElementById('setColorRate').value),
                 idcard: parseInt(document.getElementById('setIdRate').value),
@@ -440,7 +450,7 @@
 
         async function saveCredentials(e) {
             e.preventDefault();
-            ADMIN_CREDS = {
+            ADMIN_CFG.creds = {
                 user: document.getElementById('setNewUser').value.trim(),
                 pass: document.getElementById('setNewPass').value.trim()
             };
@@ -452,7 +462,7 @@
             const tbody = document.getElementById('ordersTableBody');
             tbody.innerHTML = '<tr><td colspan="6">లోడ్ అవుతోంది...</td></tr>';
 
-            const { data, error } = await supabaseClient.from('orders').select('*').order('created_at', { ascending: false });
+            const { data, error } = await dbClient.from('orders').select('*').order('created_at', { ascending: false });
             if (error) { tbody.innerHTML = `<tr><td colspan="6" style="color:red;">${error.message}</td></tr>`; return; }
 
             allOrdersCache = data || [];
@@ -521,7 +531,7 @@
         }
 
         async function acceptOrder(id) {
-            const { error } = await supabaseClient.from('orders').update({ status: 'Accepted' }).eq('id', id);
+            const { error } = await dbClient.from('orders').update({ status: 'Accepted' }).eq('id', id);
             if (!error) loadAdminData();
         }
 
