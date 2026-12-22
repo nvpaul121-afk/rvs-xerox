@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RVS Admin Panel - RVS Xerox & Prints</title>
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --secondary: #f59e0b;
+            --bg-light: #f3f4f6;
+            --text-dark: #1f2937;
+            --white: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-light); color: var(--text-dark); line-height: 1.5; }
+        
+        header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+            color: var(--white);
+            padding: 18px 15px;
+            text-align: center;
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+        }
+        .shop-logo {
+            width: 80px; height: 80px; background: var(--white); border-radius: 50%;
+            margin: 0 auto 8px; display: flex; align-items: center; justify-content: center;
+            border: 3px solid var(--secondary); overflow: hidden;
+        }
+        .shop-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        header h1 { font-size: 1.45rem; }
+
+        .container { max-width: 1100px; margin: 20px auto 40px; padding: 0 15px; }
+
+        .box { background: var(--white); border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); max-width: 420px; margin: 20px auto; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 0.9rem; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
+
+        .captcha-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .captcha-code {
+            background: #1e293b; color: #f59e0b; font-family: monospace; font-size: 1.3rem;
+            font-weight: bold; letter-spacing: 4px; padding: 8px 16px; border-radius: 6px; user-select: none;
+        }
+        .btn-primary { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; font-size: 1rem; font-weight: bold; border-radius: 8px; cursor: pointer; }
+
+        .admin-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; background: white; padding: 10px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+        .admin-tab { padding: 8px 14px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; background: #e2e8f0; color: #1e293b; }
+        .admin-tab.active { background: var(--primary); color: white; }
+        .admin-panel { display: none; }
+        .admin-panel.active { display: block; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); text-align: center; border-bottom: 4px solid var(--primary); }
+        .stat-card h4 { font-size: 0.85rem; color: #64748b; }
+        .stat-card p { font-size: 1.4rem; font-weight: bold; color: var(--primary); margin-top: 5px; }
+
+        .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; }
+        .table-wrap { overflow-x: auto; background: white; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #1e3a8a; color: white; }
+        tr:hover { background: #f8fafc; }
+
+        .btn-sm { padding: 5px 10px; border: none; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 0.8rem; text-decoration: none; display: inline-block; margin: 2px; }
+        .btn-view { background: #2563eb; color: white; }
+        .btn-accept { background: #10b981; color: white; }
+        .btn-wa { background: #22c55e; color: white; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-warn { background: #f59e0b; color: black; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="shop-logo">
+            <img src="logo.png" alt="RVS Logo" onerror="this.onerror=null; this.src='logo.svg';">
+        </div>
+        <h1>RVS Xerox & Prints - Admin Portal</h1>
+        <p>Prop: N Victor Paul | Pedapeta, Jonnalagaruvu, Bhimavaram - 534207</p>
+    </header>
+
+    <div class="container">
+        <!-- LOGIN SCREEN -->
+        <div id="adminLoginView" class="box">
+            <h2 style="text-align:center; color:var(--primary); margin-bottom:15px;">🔐 Admin Login</h2>
+            <form onsubmit="handleAdminLogin(event)">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="loginUser" placeholder="Username నమోదు చేయండి" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPass" placeholder="Password నమోదు చేయండి" required>
+                </div>
+                <div class="form-group">
+                    <label>Security Captcha</label>
+                    <div class="captcha-row">
+                        <span id="captchaDisplay" class="captcha-code">A7X9</span>
+                        <button type="button" class="btn-sm btn-view" onclick="generateCaptcha()">🔄 Refresh</button>
+                    </div>
+                    <input type="text" id="captchaInput" placeholder="పైన కనిపిస్తున్న కోడ్ రాయండి" required>
+                </div>
+                <button type="submit" class="btn-primary">Login</button>
+            </form>
+        </div>
+
+        <!-- DASHBOARD SCREEN -->
+        <div id="adminDashboardView" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
+                <h2 style="color:var(--primary);">📊 RVS Admin Dashboard</h2>
+                <div>
+                    <button class="btn-sm btn-warn" onclick="cleanupExpiredFiles(true)">🧹 Clean 24h+ Files</button>
+                    <button class="btn-sm btn-danger" onclick="logoutAdmin()">🚪 Logout</button>
+                </div>
+            </div>
+
+            <div class="admin-nav">
+                <button class="admin-tab active" onclick="switchAdminPanel('ordersPanel', this)">📋 ఆర్డర్లు (Orders)</button>
+                <button class="admin-tab" onclick="switchAdminPanel('reportsPanel', this)">💰 Revenue & Table Reports</button>
+                <button class="admin-tab" onclick="switchAdminPanel('stockPanel', this)">📦 Stock Inventory</button>
+                <button class="admin-tab" onclick="switchAdminPanel('settingsPanel', this)">⚙️ Settings (Rates, UPI & Password)</button>
+            </div>
+
+            <!-- PANEL 1: ORDERS -->
+            <div id="ordersPanel" class="admin-panel active">
+                <div style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+                    <small style="color:#64748b;">ℹ️ 24 గంటలు దాటిన ఫైళ్లు ఆటోమేటిక్‌గా డిలీట్ అవుతాయి.</small>
+                    <button class="btn-sm btn-view" onclick="loadAdminData()">🔄 Refresh Orders</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>కస్టమర్ & ఫోన్</th>
+                                <th>సర్వీస్ & వివరాలు</th>
+                                <th>బిల్లు</th>
+                                <th>స్టేటస్</th>
+                                <th>చర్యలు (Actions)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody">
+                            <tr><td colspan="6">లోడ్ అవుతోంది...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PANEL 2: REVENUE & TABLE REPORTS -->
+            <div id="reportsPanel" class="admin-panel">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h4>మొత్తం ఆర్డర్లు</h4>
+                        <p id="statTotalOrders">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4>ఈరోజు ఆదాయం (Today)</h4>
+                        <p id="statTodayRev">₹0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4>మొత్తం ఆదాయం (Total Revenue)</h4>
+                        <p id="statTotalRev">₹0</p>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <h3>📑 పూర్తి ఆర్డర్ల రిపోర్ట్ టేబుల్</h3>
+                    <button class="btn-sm btn-accept" onclick="downloadCSVReport()">📥 Download Excel/CSV Report</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>తేదీ (Date)</th>
+                                <th>కస్టమర్ పేరు</th>
+                                <th>మొబైల్</th>
+                                <th>సర్వీస్</th>
+                                <th>పేజీలు × కాపీలు</th>
+                                <th>మొత్తం (₹)</th>
+                                <th>స్థితి</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PANEL 3: STOCK INVENTORY -->
+            <div id="stockPanel" class="admin-panel">
+                <div class="box" style="max-width:100%; margin:0 0 20px 0;">
+                    <h3 style="margin-bottom:10px; color:var(--primary);">➕ కొత్త స్టాక్ / వస్తువు చేర్చండి</h3>
+                    <form onsubmit="addStockItem(event)" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+                        <input type="text" id="stockName" placeholder="వస్తువు పేరు (ఉదా: A4 Paper Bundle)" required>
+                        <input type="number" id="stockQty" placeholder="పరిమాణం (Quantity)" min="0" required>
+                        <input type="text" id="stockUnit" placeholder="యూనిట్ (ఉదా: Packs / Bottles / SIMs)" required>
+                        <button type="submit" class="btn-primary">Add Stock</button>
+                    </form>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>వస్తువు పేరు (Item Name)</th>
+                                <th>ప్రస్తుత స్టాక్ (Available Stock)</th>
+                                <th>యూనిట్</th>
+                                <th>అప్‌డేట్</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stockTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PANEL 4: SETTINGS -->
+            <div id="settingsPanel" class="admin-panel">
+                <div class="settings-grid">
+                    <div class="box" style="max-width:100%; margin:0;">
+                        <h3 style="margin-bottom:12px; color:var(--primary);">💲 ప్రింట్ రేట్లు & UPI ID మార్చండి</h3>
+                        <form onsubmit="saveRates(event)">
+                            <div class="form-group">
+                                <label>Black & White Print / Xerox (₹ per page)</label>
+                                <input type="number" id="setBwRate" min="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Colour Print / Xerox (₹ per page)</label>
+                                <input type="number" id="setColorRate" min="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label>ID Card Front & Back A4 Print (₹)</label>
+                                <input type="number" id="setIdRate" min="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label>మీ షాపు UPI ID (PhonePe / GPay / Paytm)</label>
+                                <input type="text" id="setUpiId" value="9133665887-3@ybl" required>
+                            </div>
+                            <button type="submit" class="btn-primary">రేట్లు & UPI సేవ్ చేయండి</button>
+                        </form>
+                    </div>
+
+                    <div class="box" style="max-width:100%; margin:0;">
+                        <h3 style="margin-bottom:12px; color:var(--primary);">🔑 Admin Username & Password మార్చండి</h3>
+                        <form onsubmit="saveCredentials(event)">
+                            <div class="form-group">
+                                <label>కొత్త Username</label>
+                                <input type="text" id="setNewUser" required>
+                            </div>
+                            <div class="form-group">
+                                <label>కొత్త Password</label>
+                                <input type="password" id="setNewPass" required>
+                            </div>
+                            <button type="submit" class="btn-primary">పాస్‌వర్డ్ అప్‌డేట్ చేయండి</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = "https://supabase.co";
+        const SUPABASE_KEY = "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ";
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let RATES = { bw: 3, color: 15, idcard: 30, upi: '9133665887-3@ybl' };
+        let ADMIN_CREDS = { user: 'admin', pass: 'rvs1234' };
+        let STOCK_LIST = [];
+        let currentCaptcha = "";
+        let allOrdersCache = [];
+
+        async function loadAppConfigFromDB() {
+            try {
+                const { data, error } = await supabaseClient.from('app_config').select('*').eq('id', 1).single();
+                if (!error && data) {
+                    if (data.rates) {
+                        RATES = data.rates;
+                        if (!RATES.upi || RATES.upi === '8522868463@ybl') RATES.upi = '9133665887-3@ybl';
+                    }
+                    if (data.creds) ADMIN_CREDS = data.creds;
+                    if (data.stock) STOCK_LIST = data.stock;
+                }
+            } catch (e) {}
+        }
+
+        async function syncAppConfigToDB() {
+            await supabaseClient.from('app_config').upsert({
+                id: 1,
+                rates: RATES,
+                creds: ADMIN_CREDS,
+                stock: STOCK_LIST
+            });
+        }
+
+        window.onload = async () => {
+            generateCaptcha();
+            await loadAppConfigFromDB();
+        };
+
+        function generateCaptcha() {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            currentCaptcha = Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+            document.getElementById('captchaDisplay').textContent = currentCaptcha;
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('loginUser').value.trim();
+            const p = document.getElementById('loginPass').value.trim();
+            const c = document.getElementById('captchaInput').value.trim().toUpperCase();
+
+            if (c !== currentCaptcha) {
+                alert("Captcha తప్పుగా నమోదు చేశారు!");
+                generateCaptcha();
+                document.getElementById('captchaInput').value = "";
+                return;
+            }
+            if (u === ADMIN_CREDS.user && p === ADMIN_CREDS.pass) {
+                document.getElementById('adminLoginView').style.display = 'none';
+                document.getElementById('adminDashboardView').style.display = 'block';
+                document.getElementById('loginPass').value = "";
+                document.getElementById('captchaInput').value = "";
+                initAdminDashboard();
+            } else {
+                alert("తప్పు Username లేదా Password!");
+                generateCaptcha();
+            }
+        }
+
+        function logoutAdmin() {
+            document.getElementById('adminDashboardView').style.display = 'none';
+            document.getElementById('adminLoginView').style.display = 'block';
+            generateCaptcha();
+        }
+
+        function switchAdminPanel(panelId, btn) {
+            document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(panelId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        async function initAdminDashboard() {
+            document.getElementById('setBwRate').value = RATES.bw;
+            document.getElementById('setColorRate').value = RATES.color;
+            document.getElementById('setIdRate').value = RATES.idcard;
+            document.getElementById('setUpiId').value = RATES.upi || '9133665887-3@ybl';
+            document.getElementById('setNewUser').value = ADMIN_CREDS.user;
+            renderStockTable();
+            await cleanupExpiredFiles(false);
+            await loadAdminData();
+        }
+
+        async function cleanupExpiredFiles(manualAlert = false) {
+            const cutoffTime = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+            const { data: oldOrders, error } = await supabaseClient
+                .from('orders')
+                .select('id, file_urls')
+                .lt('created_at', cutoffTime)
+                .eq('file_deleted', false);
+
+            if (error || !oldOrders || oldOrders.length === 0) {
+                if (manualAlert) alert("24 గంటలు దాటిన పాత ఫైళ్లు ఏవీ లేవు.");
+                return;
+            }
+
+            let deletedCount = 0;
+            for (const ord of oldOrders) {
+                const urls = JSON.parse(ord.file_urls || "[]");
+                const filePaths = urls.map(u => {
+                    const parts = u.split('/rvs-files/');
+                    return parts.length > 1 ? decodeURIComponent(parts[1]) : null;
+                }).filter(Boolean);
+
+                if (filePaths.length > 0) {
+                    await supabaseClient.storage.from('rvs-files').remove(filePaths);
+                }
+                await supabaseClient.from('orders').update({ file_deleted: true }).eq('id', ord.id);
+                deletedCount++;
+            }
+
+            if (manualAlert) alert(`24 గంటలు దాటిన ${deletedCount} ఆర్డర్ల ఫైళ్లు సర్వర్ నుండి డిలీట్ చేయబడ్డాయి!`);
+            loadAdminData();
+        }
+
+        function renderStockTable() {
+            const tbody = document.getElementById('stockTableBody');
+            tbody.innerHTML = STOCK_LIST.map((item, idx) => `
+                <tr>
+                    <td><strong>${item.name}</strong></td>
+                    <td><span style="font-weight:bold; color:${item.qty <= 2 ? 'red' : 'green'}">${item.qty}</span></td>
+                    <td>${item.unit}</td>
+                    <td>
+                        <button class="btn-sm btn-accept" onclick="updateStock(${idx}, 1)">+1</button>
+                        <button class="btn-sm btn-view" onclick="updateStock(${idx}, -1)">-1</button>
+                        <button class="btn-sm btn-danger" onclick="deleteStock(${idx})">🗑️</button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        async function addStockItem(e) {
+            e.preventDefault();
+            STOCK_LIST.push({
+                name: document.getElementById('stockName').value.trim(),
+                qty: parseInt(document.getElementById('stockQty').value),
+                unit: document.getElementById('stockUnit').value.trim()
+            });
+            e.target.reset();
+            renderStockTable();
+            await syncAppConfigToDB();
+        }
+
+        async function updateStock(idx, delta) {
+            STOCK_LIST[idx].qty = Math.max(0, STOCK_LIST[idx].qty + delta);
+            renderStockTable();
+            await syncAppConfigToDB();
+        }
+
+        async function deleteStock(idx) {
+            STOCK_LIST.splice(idx, 1);
+            renderStockTable();
+            await syncAppConfigToDB();
+        }
+
+        async function saveRates(e) {
+            e.preventDefault();
+            RATES = {
+                bw: parseInt(document.getElementById('setBwRate').value),
+                color: parseInt(document.getElementById('setColorRate').value),
+                idcard: parseInt(document.getElementById('setIdRate').value),
+                upi: document.getElementById('setUpiId').value.trim()
+            };
+            await syncAppConfigToDB();
+            alert("కొత్త రేట్లు & UPI ID Supabase లో సేవ్ చేయబడ్డాయి!");
+        }
+
+        async function saveCredentials(e) {
+            e.preventDefault();
+            ADMIN_CREDS = {
+                user: document.getElementById('setNewUser').value.trim(),
+                pass: document.getElementById('setNewPass').value.trim()
+            };
+            await syncAppConfigToDB();
+            alert("Username మరియు Password అప్‌డేట్ అయ్యాయి!");
+        }
+
+        async function loadAdminData() {
+            const tbody = document.getElementById('ordersTableBody');
+            tbody.innerHTML = '<tr><td colspan="6">లోడ్ అవుతోంది...</td></tr>';
+
+            const { data, error } = await supabaseClient.from('orders').select('*').order('created_at', { ascending: false });
+            if (error) { tbody.innerHTML = `<tr><td colspan="6" style="color:red;">${error.message}</td></tr>`; return; }
+
+            allOrdersCache = data || [];
+            renderOrdersAndReports();
+        }
+
+        function renderOrdersAndReports() {
+            const tbody = document.getElementById('ordersTableBody');
+            const repBody = document.getElementById('reportTableBody');
+            let totalRev = 0, todayRev = 0;
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            if (allOrdersCache.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6">ఆర్డర్లు లేవు.</td></tr>';
+                repBody.innerHTML = '<tr><td colspan="7">రిపోర్ట్ డేటా లేదు.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = allOrdersCache.map(o => {
+                const urls = JSON.parse(o.file_urls || "[]");
+                const isExpired = o.file_deleted || (Date.now() - new Date(o.created_at).getTime() > 24 * 60 * 60 * 1000);
+                
+                const viewBtns = isExpired 
+                    ? `<span style="color:#94a3b8; font-size:0.8rem;">🗑️ File Deleted (24h+)</span>`
+                    : urls.map(u => `<a href="${u}" target="_blank" class="btn-sm btn-view">🖨️ Preview/Print</a>`).join("");
+
+                const waMsg = encodeURIComponent(`నమస్కారం ${o.customer_name} గారు, RVS Xerox & Prints నుండి మీ ఆర్డర్ పూర్తయింది. బిల్లు: ₹${o.total_amount}. దయచేసి షాపులో కలెక్ట్ చేసుకోండి.`);
+
+                return `
+                    <tr>
+                        <td>#${o.id}</td>
+                        <td><strong>${o.customer_name}</strong><br><small>${o.phone}</small></td>
+                        <td>${o.service_type}<br><small>${o.print_type} (${o.pages}p × ${o.copies}c)</small></td>
+                        <td><strong>₹${o.total_amount}</strong></td>
+                        <td><span style="color:${o.status === 'Accepted' ? 'green' : '#d97706'}; font-weight:bold;">${o.status}</span></td>
+                        <td>
+                            ${viewBtns}
+                            ${o.status !== 'Accepted' ? `<button class="btn-sm btn-accept" onclick="acceptOrder(${o.id})">✅ Accept</button>` : ''}
+                            <a href="https://wa.me{o.phone}?text=${waMsg}" target="_blank" class="btn-sm btn-wa">💬 WhatsApp</a>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+
+            repBody.innerHTML = allOrdersCache.map(o => {
+                const dateOnly = (o.created_at || "").split('T')[0];
+                totalRev += Number(o.total_amount || 0);
+                if (dateOnly === todayStr) todayRev += Number(o.total_amount || 0);
+
+                return `
+                    <tr>
+                        <td>${dateOnly}</td>
+                        <td>${o.customer_name}</td>
+                        <td>${o.phone}</td>
+                        <td>${o.service_type} (${o.print_type})</td>
+                        <td>${o.pages} × ${o.copies}</td>
+                        <td><strong>₹${o.total_amount}</strong></td>
+                        <td>${o.status}</td>
+                    </tr>
+                `;
+            }).join("");
+
+            document.getElementById('statTotalOrders').textContent = allOrdersCache.length;
+            document.getElementById('statTodayRev').textContent = "₹" + todayRev;
+            document.getElementById('statTotalRev').textContent = "₹" + totalRev;
+        }
+
+        async function acceptOrder(id) {
+            const { error } = await supabaseClient.from('orders').update({ status: 'Accepted' }).eq('id', id);
+            if (!error) loadAdminData();
+        }
+
+        function downloadCSVReport() {
+            if (allOrdersCache.length === 0) { alert("డౌన్‌లోడ్ చేయడానికి డేటా లేదు."); return; }
+            let csv = "Order ID,Date,Customer Name,Phone,Service,Print Type,Pages,Copies,Total Amount,Status\n";
+            allOrdersCache.forEach(o => {
+                const dt = (o.created_at || "").split('T')[0];
+                csv += `${o.id},${dt},"${o.customer_name}",${o.phone},"${o.service_type}","${o.print_type}",${o.pages},${o.copies},${o.total_amount},${o.status}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `RVS_Sales_Report_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+        }
+    </script>
+</body>
+</html>
