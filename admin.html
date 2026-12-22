@@ -264,7 +264,7 @@
     <script>
         const SUPABASE_URL = "https://supabase.co";
         const SUPABASE_KEY = "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ";
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
         let RATES = { bw: 3, color: 15, idcard: 30, upi: '9133665887-3@ybl' };
         let ADMIN_CREDS = { user: 'admin', pass: 'rvs1234' };
