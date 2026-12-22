@@ -236,40 +236,40 @@
     </div>
 
     <script>
-        var SUPABASE_URL = "https://supabase.co";
-        var SUPABASE_KEY = "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ";
-        var supabaseClient = null;
+        var SHOP_CONFIG = {
+            url: "https://supabase.co",
+            key: "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ",
+            rates: { bw: 3, color: 15, idcard: 30, upi: '9133665887-3@ybl' }
+        };
 
-        var RATES = { bw: 3, color: 15, idcard: 30, upi: '9133665887-3@ybl' };
+        var dbClient = null;
         var frontAngle = 0;
         var backAngle = 0;
         var pendingOrderDraft = null;
 
-        try {
-            if (window.supabase) {
-                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-            }
-        } catch (e) {
-            console.error("Supabase init error:", e);
+        if (window.supabase) {
+            dbClient = window.supabase.createClient(SHOP_CONFIG.url, SHOP_CONFIG.key);
         }
 
         if (window.pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
         }
 
-        async function loadRatesFromDB() {
+        async function fetchShopRates() {
             try {
-                if (!supabaseClient) return;
-                const { data } = await supabaseClient.from('app_config').select('rates').eq('id', 1).single();
+                if (!dbClient) return;
+                const { data } = await dbClient.from('app_config').select('rates').eq('id', 1).single();
                 if (data && data.rates) {
-                    RATES = data.rates;
-                    if (!RATES.upi || RATES.upi === '8522868463@ybl') RATES.upi = '9133665887-3@ybl';
+                    SHOP_CONFIG.rates = data.rates;
+                    if (!SHOP_CONFIG.rates.upi || SHOP_CONFIG.rates.upi === '8522868463@ybl') {
+                        SHOP_CONFIG.rates.upi = '9133665887-3@ybl';
+                    }
                 }
-            } catch (e) {
+            } catch (err) {
                 console.log("Using default rates");
             }
         }
-        window.onload = loadRatesFromDB;
+        window.addEventListener('load', fetchShopRates);
 
         async function autoDetectPages(input) {
             const file = input.files[0];
@@ -301,7 +301,7 @@
             nextBtn.textContent = "బిల్లు లెక్కిస్తోంది...";
 
             try {
-                await loadRatesFromDB();
+                await fetchShopRates();
                 const name = document.getElementById('custName').value.trim();
                 const phone = document.getElementById('custPhone').value.trim();
                 const service = document.getElementById('serviceType').value;
@@ -314,7 +314,8 @@
                     if (!file) { alert("దయచేసి ముందుగా ఫైల్ అప్‌లోడ్ చేయండి!"); return; }
                     const pType = document.getElementById('printType').value;
                     pages = Math.max(1, parseInt(document.getElementById('pages').value) || 1);
-                    total = (RATES[pType] || 3) * pages * copies;
+                    const unitRate = Number(SHOP_CONFIG.rates[pType]) || (pType === 'bw' ? 3 : 15);
+                    total = unitRate * pages * copies;
                     printTypeLabel = pType === 'bw' ? 'Black & White' : 'Colour Print';
                     document.getElementById('billBreakdownText').textContent = `${printTypeLabel} | ${pages} పేజీలు × ${copies} కాపీలు`;
                 } else {
@@ -322,14 +323,15 @@
                     const back = document.getElementById('idBack').files[0];
                     if (!front || !back) { alert("దయచేసి ID Card ముందు మరియు వెనుక ఫోటోలు రెండూ అప్‌లోడ్ చేయండి!"); return; }
                     await generateA4IDCard();
-                    total = (RATES.idcard || 30) * copies;
+                    const idRate = Number(SHOP_CONFIG.rates.idcard) || 30;
+                    total = idRate * copies;
                     printTypeLabel = "ID Card A4 Top (Front & Back)";
                     document.getElementById('billBreakdownText').textContent = `ID Card A4 Print | ${copies} కాపీలు`;
                 }
 
                 pendingOrderDraft = { name, phone, service, pages, copies, total, printTypeLabel };
 
-                const upiId = RATES.upi || '9133665887-3@ybl';
+                const upiId = SHOP_CONFIG.rates.upi || '9133665887-3@ybl';
                 const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('RVS Xerox & Prints')}&am=${total}&cu=INR&tn=${encodeURIComponent('Print Order - ' + name)}`;
                 const qrApiUrl = `https://qrserver.com{encodeURIComponent(upiUri)}`;
 
@@ -377,7 +379,7 @@
                     uploadedUrls.push(await uploadBlobOrFile(a4Blob, `${name}_ID_A4_Print.png`));
                 }
 
-                const { error } = await supabaseClient.from('orders').insert([{
+                const { error } = await dbClient.from('orders').insert([{
                     customer_name: name,
                     phone: phone,
                     service_type: service === 'print' ? 'Print / Xerox' : 'ID Card (A4 Top)',
@@ -478,9 +480,9 @@
 
         async function uploadBlobOrFile(fileOrBlob, originalName) {
             const fileName = `${Date.now()}_${originalName.replace(/\s+/g, '_')}`;
-            const { error } = await supabaseClient.storage.from('rvs-files').upload(fileName, fileOrBlob, { contentType: fileOrBlob.type || 'image/png' });
+            const { error } = await dbClient.storage.from('rvs-files').upload(fileName, fileOrBlob, { contentType: fileOrBlob.type || 'image/png' });
             if (error) throw error;
-            const { data: urlData } = supabaseClient.storage.from('rvs-files').getPublicUrl(fileName);
+            const { data: urlData } = dbClient.storage.from('rvs-files').getPublicUrl(fileName);
             return urlData.publicUrl;
         }
     </script>
