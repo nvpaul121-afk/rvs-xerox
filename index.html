@@ -1,490 +1,266 @@
-<!DOCTYPE html>
-<html lang="te">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RVS Xerox & Prints and Online Services</title>
-    <script src="https://jsdelivr.net"></script>
-    <script src="https://cloudflare.com"></script>
-    <style>
-        :root {
-            --primary: #1e3a8a;
-            --secondary: #f59e0b;
-            --bg-light: #f3f4f6;
-            --text-dark: #1f2937;
-            --white: #ffffff;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: var(--bg-light); color: var(--text-dark); line-height: 1.5; }
-        
-        header {
-            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
-            color: var(--white);
-            padding: 20px 15px;
-            text-align: center;
-            border-bottom-left-radius: 25px;
-            border-bottom-right-radius: 25px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.18);
-        }
-        .shop-logo {
-            width: 92px; height: 92px; background: var(--white); border-radius: 50%;
-            margin: 0 auto 10px; display: flex; align-items: center; justify-content: center;
-            border: 4px solid var(--secondary); box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-            overflow: hidden;
-        }
-        .shop-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        header h1 { font-size: 1.6rem; margin-bottom: 4px; }
-        .owner-badge {
-            display: inline-flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.15);
-            padding: 6px 16px; border-radius: 50px; font-size: 0.9rem; margin-top: 8px; flex-wrap: wrap; justify-content: center;
-        }
-        .call-btn { background: var(--secondary); color: #000; text-decoration: none; padding: 4px 12px; border-radius: 15px; font-weight: bold; }
+<script>
+    var SHOP_CONFIG = {
+        // ఇక్కడ మీ అసలు Supabase Project URL ఇవ్వండి (ఉదా: https://supabase.co)
+        url: "మీ_SUPABASE_PROJECT_URL_ఇక్కడ_పేస్ట్_చేయండి",
+        key: "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ",
+        rates: { bw: 3, color: 15, idcard: 30, upi: '9133665887-3@ybl' }
+    };
 
-        .container { max-width: 1050px; margin: 20px auto 40px; padding: 0 15px; }
+    var dbClient = null;
+    var frontAngle = 0;
+    var backAngle = 0;
+    var pendingOrderDraft = null;
 
-        .services-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; margin-bottom: 25px; }
-        .card { background: var(--white); border-radius: 12px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-top: 4px solid var(--primary); }
-        .card h3 { font-size: 1.05rem; margin-bottom: 8px; color: var(--primary); }
-        .card ul { list-style: none; font-size: 0.9rem; }
-        .card ul li { padding: 4px 0; border-bottom: 1px dashed #eee; }
-
-        .box { background: var(--white); border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); max-width: 600px; margin: 0 auto; }
-        .form-group { margin-bottom: 14px; }
-        .form-group label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 0.9rem; }
-        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
-
-        .privacy-note {
-            background: #eff6ff; border-left: 4px solid #2563eb; padding: 8px 12px;
-            font-size: 0.82rem; color: #1e40af; border-radius: 6px; margin-bottom: 15px;
-        }
-
-        .id-controls { display: flex; align-items: center; gap: 10px; margin-top: 6px; background: #f1f5f9; padding: 8px; border-radius: 6px; flex-wrap: wrap; }
-        .ctrl-btn { background: #334155; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8rem; font-weight: 600; }
-        .zoom-wrap { display: flex; align-items: center; gap: 5px; font-size: 0.8rem; flex: 1; min-width: 140px; }
-        .a4-preview-box { background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 8px; padding: 10px; text-align: center; margin-top: 10px; display: none; }
-        .a4-preview-box canvas { width: 100%; max-width: 280px; height: auto; border: 1px solid #cbd5e1; background: white; }
-
-        .btn-primary { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; font-size: 1rem; font-weight: bold; border-radius: 8px; cursor: pointer; }
-        .btn-primary:disabled { background: #94a3b8; }
-        .btn-success { width: 100%; background: #16a34a; color: white; border: none; padding: 13px; font-size: 1.05rem; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 10px; }
-        .btn-success:disabled { background: #94a3b8; }
-
-        .payment-box {
-            display: none; background: #f0fdf4; border: 2px solid #86efac; border-radius: 12px;
-            padding: 20px; text-align: center; margin-top: 15px;
-        }
-        .bill-highlight {
-            background: white; border: 1px solid #bbf7d0; padding: 12px; border-radius: 8px;
-            margin: 12px 0; font-size: 1.1rem;
-        }
-        .bill-highlight span.amount { font-size: 1.6rem; font-weight: 800; color: #15803d; display: block; margin-top: 4px; }
-        .qr-frame {
-            background: white; padding: 12px; border-radius: 10px; display: inline-block;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.1); margin: 10px 0;
-        }
-        .qr-frame img { width: 200px; height: 200px; display: block; }
-        .upi-pay-link {
-            display: inline-block; background: #1e3a8a; color: white; text-decoration: none;
-            padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; margin-top: 6px;
-        }
-    </style>
-</head>
-<body>
-
-    <header>
-        <div class="shop-logo">
-            <img src="logo.png" alt="RVS Logo" onerror="this.onerror=null; this.src='logo.svg';">
-        </div>
-        <h1>RVS Xerox & Prints and Online Services</h1>
-        <p>📍 Pedapeta, Jonnalagaruvu, Bhimavaram - 534207</p>
-        <div class="owner-badge">
-            <span>👤 Prop: <strong>N Victor Paul</strong></span>
-            <a href="tel:8522868463" class="call-btn">📞 8522868463</a>
-        </div>
-    </header>
-
-    <div class="container">
-        <div class="services-grid">
-            <div class="card">
-                <h3>🖨️ XEROX & PRINTS</h3>
-                <ul>
-                    <li>B/W Xerox & Prints</li>
-                    <li>Color Xerox & Prints</li>
-                    <li>ID Card Front & Back on A4 Top</li>
-                    <li>Passport Photos & Documents Scanning</li>
-                </ul>
-            </div>
-            <div class="card">
-                <h3>🌐 ONLINE & BANKING</h3>
-                <ul>
-                    <li>PAN Card, Voter ID, Caste & Income</li>
-                    <li>Current Bill Payable</li>
-                    <li>AePS Withdrawal, Deposit & Money Transfer</li>
-                    <li>Airtel Payment Bank, New SIMs & MNP</li>
-                </ul>
-            </div>
-        </div>
-
-        <div class="box">
-            <h2 style="text-align:center; color:var(--primary); margin-bottom:10px;">డాక్యుమెంట్ / ID కార్డ్ ప్రింట్ ఆర్డర్</h2>
-            <div class="privacy-note">
-                🔒 <strong>భద్రతా హామీ:</strong> మీ గోప్యత కోసం మీరు అప్‌లోడ్ చేసిన డాక్యుమెంట్లు <strong>24 గంటల తర్వాత</strong> ఆటోమేటిక్‌గా సర్వర్ నుండి డిలీట్ చేయబడతాయి.
-            </div>
-            
-            <form id="step1Form" onsubmit="proceedToPayment(event)">
-                <div class="form-group">
-                    <label>కస్టమర్ పేరు (Name)</label>
-                    <input type="text" id="custName" placeholder="మీ పేరు రాయండి" required>
-                </div>
-                <div class="form-group">
-                    <label>మొబైల్ నంబర్ (10 అంకెలు)</label>
-                    <input type="tel" id="custPhone" pattern="[0-9]{10}" maxlength="10" placeholder="ఉదా: 9876543210" required>
-                </div>
-                <div class="form-group">
-                    <label>సర్వీస్ ఎంచుకోండి</label>
-                    <select id="serviceType" onchange="toggleFormFields()">
-                        <option value="print">Document Print / Xerox (PDF / Image)</option>
-                        <option value="idcard">ID Card Print (Front & Back ఒకే A4 పేజీ పైభాగంలో)</option>
-                    </select>
-                </div>
-
-                <div id="printFields">
-                    <div class="form-group">
-                        <label>ఫైల్ అప్‌లోడ్ చేయండి (PDF, JPG, PNG)</label>
-                        <input type="file" id="docFile" accept=".pdf,.jpg,.jpeg,.png" onchange="autoDetectPages(this)">
-                        <small id="pageDetectStatus" style="color:#059669; font-weight:600; display:block; margin-top:4px;"></small>
-                    </div>
-                    <div class="form-group">
-                        <label>ప్రింట్ రకం (Print Type)</label>
-                        <select id="printType">
-                            <option value="bw">Black & White</option>
-                            <option value="color">Colour Print</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>పేజీల సంఖ్య (Number of Pages)</label>
-                        <input type="number" id="pages" min="1" value="1" required>
-                    </div>
-                </div>
-
-                <div id="idFields" style="display:none;">
-                    <div class="form-group">
-                        <label>ID Card ముందు వైపు (Front Side Photo)</label>
-                        <input type="file" id="idFront" accept="image/*" onchange="generateA4IDCard()">
-                        <div class="id-controls">
-                            <button type="button" class="ctrl-btn" onclick="rotateCard('front')">🔄 Rotate 90°</button>
-                            <div class="zoom-wrap">
-                                <span>✂️ Crop/Zoom:</span>
-                                <input type="range" id="frontZoom" min="1" max="2.5" step="0.1" value="1" oninput="generateA4IDCard()">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>ID Card వెనుక వైపు (Back Side Photo)</label>
-                        <input type="file" id="idBack" accept="image/*" onchange="generateA4IDCard()">
-                        <div class="id-controls">
-                            <button type="button" class="ctrl-btn" onclick="rotateCard('back')">🔄 Rotate 90°</button>
-                            <div class="zoom-wrap">
-                                <span>✂️ Crop/Zoom:</span>
-                                <input type="range" id="backZoom" min="1" max="2.5" step="0.1" value="1" oninput="generateA4IDCard()">
-                            </div>
-                        </div>
-                    </div>
-                    <div id="a4PreviewContainer" class="a4-preview-box">
-                        <p style="font-size:0.85rem; font-weight:bold; color:#1e3a8a; margin-bottom:6px;">📄 A4 పేజీ ప్రివ్యూ (Front & Back పైన అమర్చబడ్డాయి):</p>
-                        <canvas id="a4Canvas" width="1240" height="1754"></canvas>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>కాపీల సంఖ్య (Number of Copies)</label>
-                    <input type="number" id="copies" min="1" value="1" required>
-                </div>
-
-                <button type="submit" id="nextBtn" class="btn-primary">డాక్యుమెంట్ అప్‌లోడ్ & బిల్లు చూడండి →</button>
-            </form>
-
-            <!-- STEP 2: AUTOMATIC RATE & PAYMENT QR -->
-            <div id="paymentStepBox" class="payment-box">
-                <h3 style="color:#15803d;">✅ డాక్యుమెంట్ సిద్ధంగా ఉంది!</h3>
-                <div class="bill-highlight">
-                    <p id="billBreakdownText" style="font-size:0.9rem; color:#374151;"></p>
-                    <span class="amount" id="finalBillAmount">₹0</span>
-                </div>
-
-                <p style="font-size:0.9rem; font-weight:600; margin-bottom:5px;">కింది QR కోడ్ స్కాన్ చేసి పేమెంట్ పూర్తి చేయండి:</p>
-                <div class="qr-frame">
-                    <img id="upiQrImage" src="" alt="Payment QR Code">
-                </div>
-                <br>
-                <a id="upiDirectBtn" href="#" class="upi-pay-link">📱 PhonePe / GPay యాప్‌లో చెల్లించండి</a>
-
-                <div class="form-group" style="margin-top:15px; text-align:left;">
-                    <label>పేమెంట్ UTR / Transaction చివరి 4 అంకెలు (Optional)</label>
-                    <input type="text" id="utrNumber" placeholder="ఉదా: 4589">
-                </div>
-
-                <div style="display:flex; align-items:center; gap:8px; margin:10px 0; text-align:left; font-size:0.9rem;">
-                    <input type="checkbox" id="paymentConfirmCheck" style="width:18px; height:18px;" required>
-                    <label for="paymentConfirmCheck" style="margin:0; cursor:pointer;">నేను పైన తెలిపిన మొత్తం పేమెంట్ పూర్తి చేశాను.</label>
-                </div>
-
-                <button type="button" id="finalSubmitBtn" class="btn-success" onclick="finalSubmitOrder()">🎉 ఆర్డర్ సబ్మిట్ చేయండి (Submit Order)</button>
-                <button type="button" onclick="backToEditForm()" style="background:none; border:none; color:#64748b; margin-top:10px; cursor:pointer; font-size:0.85rem;">← వివరాలను మార్చుకోండి (Edit Details)</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        var SHOP_CONFIG = {
-            url: "https://supabase.co",
-            key: "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ",
-            rates: { bw: 3, color: 15, idcard: 30, upi: '9133665887-3@ybl' }
-        };
-
-        var dbClient = null;
-        var frontAngle = 0;
-        var backAngle = 0;
-        var pendingOrderDraft = null;
-
-        if (window.supabase) {
+    function initSupabase() {
+        if (window.supabase && SHOP_CONFIG.url.startsWith("https://") && !SHOP_CONFIG.url.includes("మీ_SUPABASE")) {
             dbClient = window.supabase.createClient(SHOP_CONFIG.url, SHOP_CONFIG.key);
+        } else {
+            console.error("Supabase SDK లోడ్ అవ్వలేదు లేదా Project URL తప్పుగా ఉంది.");
         }
+    }
+    initSupabase();
 
-        if (window.pdfjsLib) {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
+    if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
+    }
+
+    async function fetchShopRates() {
+        try {
+            if (!dbClient) initSupabase();
+            if (!dbClient) return;
+            const { data } = await dbClient.from('app_config').select('rates').eq('id', 1).single();
+            if (data && data.rates) {
+                SHOP_CONFIG.rates = data.rates;
+                if (!SHOP_CONFIG.rates.upi || SHOP_CONFIG.rates.upi === '9133665887-3@ybl') {
+                    SHOP_CONFIG.rates.upi = '9133665887-3@ybl';
+                }
+            }
+        } catch (err) {
+            console.log("Using default rates");
         }
+    }
+    window.addEventListener('load', fetchShopRates);
 
-        async function fetchShopRates() {
+    async function autoDetectPages(input) {
+        const file = input.files[0];
+        const statusEl = document.getElementById('pageDetectStatus');
+        const pagesInput = document.getElementById('pages');
+        statusEl.textContent = "";
+        if (!file) return;
+
+        if (file.type === "application/pdf" && window.pdfjsLib) {
+            statusEl.textContent = "⏳ PDF పేజీలు లెక్కిస్తోంది...";
             try {
-                if (!dbClient) return;
-                const { data } = await dbClient.from('app_config').select('rates').eq('id', 1).single();
-                if (data && data.rates) {
-                    SHOP_CONFIG.rates = data.rates;
-                    if (!SHOP_CONFIG.rates.upi || SHOP_CONFIG.rates.upi === '8522868463@ybl') {
-                        SHOP_CONFIG.rates.upi = '9133665887-3@ybl';
-                    }
-                }
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                pagesInput.value = pdf.numPages;
+                statusEl.textContent = `✅ PDF లో మొత్తం ${pdf.numPages} పేజీలు గుర్తించబడ్డాయి.`;
             } catch (err) {
-                console.log("Using default rates");
+                statusEl.textContent = "ℹ️ దయచేసి పేజీల సంఖ్యను కింద నమోదు చేయండి.";
             }
+        } else if (file.type.startsWith("image/")) {
+            pagesInput.value = 1;
+            statusEl.textContent = "✅ 1 ఇమేజ్ పేజీ గుర్తించబడింది.";
         }
-        window.addEventListener('load', fetchShopRates);
+    }
 
-        async function autoDetectPages(input) {
-            const file = input.files[0];
-            const statusEl = document.getElementById('pageDetectStatus');
-            const pagesInput = document.getElementById('pages');
-            statusEl.textContent = "";
-            if (!file) return;
+    async function proceedToPayment(e) {
+        e.preventDefault();
+        const nextBtn = document.getElementById('nextBtn');
+        nextBtn.disabled = true;
+        nextBtn.textContent = "బిల్లు లెక్కిస్తోంది...";
 
-            if (file.type === "application/pdf" && window.pdfjsLib) {
-                statusEl.textContent = "⏳ PDF పేజీలు లెక్కిస్తోంది...";
-                try {
-                    const arrayBuffer = await file.arrayBuffer();
-                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-                    pagesInput.value = pdf.numPages;
-                    statusEl.textContent = `✅ PDF లో మొత్తం ${pdf.numPages} పేజీలు గుర్తించబడ్డాయి.`;
-                } catch (err) {
-                    statusEl.textContent = "ℹ️ దయచేసి పేజీల సంఖ్యను కింద నమోదు చేయండి.";
-                }
-            } else if (file.type.startsWith("image/")) {
-                pagesInput.value = 1;
-                statusEl.textContent = "✅ 1 ఇమేజ్ పేజీ గుర్తించబడింది.";
-            }
-        }
+        try {
+            await fetchShopRates();
+            const name = document.getElementById('custName').value.trim();
+            const phone = document.getElementById('custPhone').value.trim();
+            const service = document.getElementById('serviceType').value;
+            const copies = Math.max(1, parseInt(document.getElementById('copies').value) || 1);
 
-        async function proceedToPayment(e) {
-            e.preventDefault();
-            const nextBtn = document.getElementById('nextBtn');
-            nextBtn.disabled = true;
-            nextBtn.textContent = "బిల్లు లెక్కిస్తోంది...";
+            let total = 0, pages = 1, printTypeLabel = "";
 
-            try {
-                await fetchShopRates();
-                const name = document.getElementById('custName').value.trim();
-                const phone = document.getElementById('custPhone').value.trim();
-                const service = document.getElementById('serviceType').value;
-                const copies = Math.max(1, parseInt(document.getElementById('copies').value) || 1);
-
-                let total = 0, pages = 1, printTypeLabel = "";
-
-                if (service === 'print') {
-                    const file = document.getElementById('docFile').files[0];
-                    if (!file) { alert("దయచేసి ముందుగా ఫైల్ అప్‌లోడ్ చేయండి!"); return; }
-                    const pType = document.getElementById('printType').value;
-                    pages = Math.max(1, parseInt(document.getElementById('pages').value) || 1);
-                    const unitRate = Number(SHOP_CONFIG.rates[pType]) || (pType === 'bw' ? 3 : 15);
-                    total = unitRate * pages * copies;
-                    printTypeLabel = pType === 'bw' ? 'Black & White' : 'Colour Print';
-                    document.getElementById('billBreakdownText').textContent = `${printTypeLabel} | ${pages} పేజీలు × ${copies} కాపీలు`;
-                } else {
-                    const front = document.getElementById('idFront').files[0];
-                    const back = document.getElementById('idBack').files[0];
-                    if (!front || !back) { alert("దయచేసి ID Card ముందు మరియు వెనుక ఫోటోలు రెండూ అప్‌లోడ్ చేయండి!"); return; }
-                    await generateA4IDCard();
-                    const idRate = Number(SHOP_CONFIG.rates.idcard) || 30;
-                    total = idRate * copies;
-                    printTypeLabel = "ID Card A4 Top (Front & Back)";
-                    document.getElementById('billBreakdownText').textContent = `ID Card A4 Print | ${copies} కాపీలు`;
-                }
-
-                pendingOrderDraft = { name, phone, service, pages, copies, total, printTypeLabel };
-
-                const upiId = SHOP_CONFIG.rates.upi || '9133665887-3@ybl';
-                const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('RVS Xerox & Prints')}&am=${total}&cu=INR&tn=${encodeURIComponent('Print Order - ' + name)}`;
-                const qrApiUrl = `https://qrserver.com{encodeURIComponent(upiUri)}`;
-
-                document.getElementById('finalBillAmount').textContent = "₹" + total;
-                document.getElementById('upiQrImage').src = qrApiUrl;
-                document.getElementById('upiDirectBtn').href = upiUri;
-
-                document.getElementById('step1Form').style.display = 'none';
-                document.getElementById('paymentStepBox').style.display = 'block';
-                document.getElementById('paymentStepBox').scrollIntoView({ behavior: 'smooth' });
-            } catch (err) {
-                alert("లోపం: " + err.message);
-            } finally {
-                nextBtn.disabled = false;
-                nextBtn.textContent = "డాక్యుమెంట్ అప్‌లోడ్ & బిల్లు చూడండి →";
-            }
-        }
-
-        function backToEditForm() {
-            document.getElementById('paymentStepBox').style.display = 'none';
-            document.getElementById('step1Form').style.display = 'block';
-        }
-
-        async function finalSubmitOrder() {
-            if (!document.getElementById('paymentConfirmCheck').checked) {
-                alert("దయచేసి పేమెంట్ పూర్తి చేసినట్లు బాక్స్‌లో టిక్ (✓) పెట్టండి!");
-                return;
+            if (service === 'print') {
+                const file = document.getElementById('docFile').files[0];
+                if (!file) { alert("దయచేసి ముందుగా ఫైల్ అప్‌లోడ్ చేయండి!"); return; }
+                const pType = document.getElementById('printType').value;
+                pages = Math.max(1, parseInt(document.getElementById('pages').value) || 1);
+                const unitRate = Number(SHOP_CONFIG.rates[pType]) || (pType === 'bw' ? 3 : 15);
+                total = unitRate * pages * copies;
+                printTypeLabel = pType === 'bw' ? 'Black & White' : 'Colour Print';
+                document.getElementById('billBreakdownText').textContent = `${printTypeLabel} | ${pages} పేజీలు × ${copies} కాపీలు`;
+            } else {
+                const front = document.getElementById('idFront').files[0];
+                const back = document.getElementById('idBack').files[0];
+                if (!front || !back) { alert("దయచేసి ID Card ముందు మరియు వెనుక ఫోటోలు రెండూ అప్‌లోడ్ చేయండి!"); return; }
+                await generateA4IDCard();
+                const idRate = Number(SHOP_CONFIG.rates.idcard) || 30;
+                total = idRate * copies;
+                printTypeLabel = "ID Card A4 Top (Front & Back)";
+                document.getElementById('billBreakdownText').textContent = `ID Card A4 Print | ${copies} కాపీలు`;
             }
 
-            const btn = document.getElementById('finalSubmitBtn');
-            btn.disabled = true;
-            btn.textContent = "ఆర్డర్ సబ్మిట్ అవుతోంది... దయచేసి ఆగండి";
+            pendingOrderDraft = { name, phone, service, pages, copies, total, printTypeLabel };
 
-            try {
-                const { name, phone, service, pages, copies, total, printTypeLabel } = pendingOrderDraft;
-                const utr = document.getElementById('utrNumber').value.trim();
-                const finalPrintLabel = utr ? `${printTypeLabel} [Paid - Ref:${utr}]` : `${printTypeLabel} [Paid]`;
-                let uploadedUrls = [];
+            const upiId = SHOP_CONFIG.rates.upi || '9133665887-3@ybl';
+            const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('RVS Xerox & Prints')}&am=${total}&cu=INR&tn=${encodeURIComponent('Print Order - ' + name)}`;
+            
+            // సరిచేసిన QR Code API లింక్
+            const qrApiUrl = `https://qrserver.com{encodeURIComponent(upiUri)}`;
 
-                if (service === 'print') {
-                    const file = document.getElementById('docFile').files[0];
-                    uploadedUrls.push(await uploadBlobOrFile(file, file.name));
-                } else {
-                    const a4Blob = await getCanvasBlob(document.getElementById('a4Canvas'));
-                    uploadedUrls.push(await uploadBlobOrFile(a4Blob, `${name}_ID_A4_Print.png`));
-                }
+            document.getElementById('finalBillAmount').textContent = "₹" + total;
+            document.getElementById('upiQrImage').src = qrApiUrl;
+            document.getElementById('upiDirectBtn').href = upiUri;
 
-                const { error } = await dbClient.from('orders').insert([{
-                    customer_name: name,
-                    phone: phone,
-                    service_type: service === 'print' ? 'Print / Xerox' : 'ID Card (A4 Top)',
-                    print_type: finalPrintLabel,
-                    pages: pages,
-                    copies: copies,
-                    total_amount: total,
-                    file_urls: JSON.stringify(uploadedUrls),
-                    status: 'Pending',
-                    file_deleted: false
-                }]);
+            document.getElementById('step1Form').style.display = 'none';
+            document.getElementById('paymentStepBox').style.display = 'block';
+            document.getElementById('paymentStepBox').scrollIntoView({ behavior: 'smooth' });
+        } catch (err) {
+            alert("లోపం: " + err.message);
+        } finally {
+            nextBtn.disabled = false;
+            nextBtn.textContent = "డాక్యుమెంట్ అప్‌లోడ్ & బిల్లు చూడండి →";
+        }
+    }
 
-                if (error) throw error;
+    function backToEditForm() {
+        document.getElementById('paymentStepBox').style.display = 'none';
+        document.getElementById('step1Form').style.display = 'block';
+    }
 
-                alert(`ధన్యవాదాలు ${name}! మీ పేమెంట్ (₹${total}) మరియు ప్రింట్ ఆర్డర్ విజయవంతంగా స్వీకరించబడ్డాయి.`);
-                document.getElementById('step1Form').reset();
-                document.getElementById('pageDetectStatus').textContent = "";
-                document.getElementById('utrNumber').value = "";
-                document.getElementById('paymentConfirmCheck').checked = false;
-                frontAngle = 0; backAngle = 0;
-                document.getElementById('a4PreviewContainer').style.display = 'none';
-                backToEditForm();
-                toggleFormFields();
-            } catch (err) {
-                alert("లోపం: " + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = "🎉 ఆర్డర్ సబ్మిట్ చేయండి (Submit Order)";
+    async function finalSubmitOrder() {
+        if (!document.getElementById('paymentConfirmCheck').checked) {
+            alert("దయచేసి పేమెంట్ పూర్తి చేసినట్లు బాక్స్‌లో టిక్ (✓) పెట్టండి!");
+            return;
+        }
+
+        if (!dbClient) initSupabase();
+        if (!dbClient) {
+            alert("డేటాబేస్ కనెక్ట్ అవ్వలేదు! దయచేసి కోడ్‌లో Supabase Project URL సరిగ్గా ఉందో లేదో చెక్ చేయండి.");
+            return;
+        }
+
+        const btn = document.getElementById('finalSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = "ఆర్డర్ సబ్మిట్ అవుతోంది... దయచేసి ఆగండి";
+
+        try {
+            const { name, phone, service, pages, copies, total, printTypeLabel } = pendingOrderDraft;
+            const utr = document.getElementById('utrNumber').value.trim();
+            const finalPrintLabel = utr ? `${printTypeLabel} [Paid - Ref:${utr}]` : `${printTypeLabel} [Paid]`;
+            let uploadedUrls = [];
+
+            if (service === 'print') {
+                const file = document.getElementById('docFile').files[0];
+                uploadedUrls.push(await uploadBlobOrFile(file, file.name));
+            } else {
+                const a4Blob = await getCanvasBlob(document.getElementById('a4Canvas'));
+                uploadedUrls.push(await uploadBlobOrFile(a4Blob, `${name}_ID_A4_Print.png`));
             }
-        }
 
-        function rotateCard(side) {
-            if (side === 'front') frontAngle = (frontAngle + 90) % 360;
-            else backAngle = (backAngle + 90) % 360;
-            generateA4IDCard();
-        }
+            const { error } = await dbClient.from('orders').insert([{
+                customer_name: name,
+                phone: phone,
+                service_type: service === 'print' ? 'Print / Xerox' : 'ID Card (A4 Top)',
+                print_type: finalPrintLabel,
+                pages: pages,
+                copies: copies,
+                total_amount: total,
+                file_urls: JSON.stringify(uploadedUrls),
+                status: 'Pending',
+                file_deleted: false
+            }]);
 
-        function toggleFormFields() {
-            const type = document.getElementById('serviceType').value;
-            document.getElementById('printFields').style.display = type === 'print' ? 'block' : 'none';
-            document.getElementById('idFields').style.display = type === 'idcard' ? 'block' : 'none';
-        }
-
-        function loadImageFromFile(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => resolve(img);
-                    img.onerror = reject;
-                    img.src = e.target.result;
-                };
-                reader.readAsDataURL(file);
-            });
-        }
-
-        function drawTransformedCard(ctx, img, boxX, boxY, boxW, boxH, angleDeg, zoom) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(boxX, boxY, boxW, boxH);
-            ctx.clip();
-            ctx.translate(boxX + boxW / 2, boxY + boxH / 2);
-            ctx.rotate((angleDeg * Math.PI) / 180);
-            ctx.scale(zoom, zoom);
-            if (angleDeg === 90 || angleDeg === 270) ctx.drawImage(img, -boxH / 2, -boxW / 2, boxH, boxW);
-            else ctx.drawImage(img, -boxW / 2, -boxH / 2, boxW, boxH);
-            ctx.restore();
-            ctx.strokeRect(boxX, boxY, boxW, boxH);
-        }
-
-        async function generateA4IDCard() {
-            const frontFile = document.getElementById('idFront').files[0];
-            const backFile = document.getElementById('idBack').files[0];
-            const previewBox = document.getElementById('a4PreviewContainer');
-            const canvas = document.getElementById('a4Canvas');
-            const ctx = canvas.getContext('2d');
-
-            if (!frontFile && !backFile) { previewBox.style.display = 'none'; return; }
-            previewBox.style.display = 'block';
-            ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.strokeStyle = "#94a3b8";
-            ctx.lineWidth = 2;
-
-            if (frontFile) {
-                const frontImg = await loadImageFromFile(frontFile);
-                drawTransformedCard(ctx, frontImg, 85, 80, 505, 320, frontAngle, parseFloat(document.getElementById('frontZoom').value) || 1);
-            }
-            if (backFile) {
-                const backImg = await loadImageFromFile(backFile);
-                drawTransformedCard(ctx, backImg, 650, 80, 505, 320, backAngle, parseFloat(document.getElementById('backZoom').value) || 1);
-            }
-        }
-
-        function getCanvasBlob(canvas) {
-            return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/png'));
-        }
-
-        async function uploadBlobOrFile(fileOrBlob, originalName) {
-            const fileName = `${Date.now()}_${originalName.replace(/\s+/g, '_')}`;
-            const { error } = await dbClient.storage.from('rvs-files').upload(fileName, fileOrBlob, { contentType: fileOrBlob.type || 'image/png' });
             if (error) throw error;
-            const { data: urlData } = dbClient.storage.from('rvs-files').getPublicUrl(fileName);
-            return urlData.publicUrl;
+
+            alert(`ధన్యవాదాలు ${name}! మీ పేమెంట్ (₹${total}) మరియు ప్రింట్ ఆర్డర్ విజయవంతంగా స్వీకరించబడ్డాయి.`);
+            document.getElementById('step1Form').reset();
+            document.getElementById('pageDetectStatus').textContent = "";
+            document.getElementById('utrNumber').value = "";
+            document.getElementById('paymentConfirmCheck').checked = false;
+            frontAngle = 0; backAngle = 0;
+            document.getElementById('a4PreviewContainer').style.display = 'none';
+            backToEditForm();
+            toggleFormFields();
+        } catch (err) {
+            alert("లోపం: " + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "🎉 ఆర్డర్ సబ్మిట్ చేయండి (Submit Order)";
         }
-    </script>
-</body>
-</html>
+    }
+
+    function rotateCard(side) {
+        if (side === 'front') frontAngle = (frontAngle + 90) % 360;
+        else backAngle = (backAngle + 90) % 360;
+        generateA4IDCard();
+    }
+
+    function toggleFormFields() {
+        const type = document.getElementById('serviceType').value;
+        document.getElementById('printFields').style.display = type === 'print' ? 'block' : 'none';
+        document.getElementById('idFields').style.display = type === 'idcard' ? 'block' : 'none';
+    }
+
+    function loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function drawTransformedCard(ctx, img, boxX, boxY, boxW, boxH, angleDeg, zoom) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(boxX, boxY, boxW, boxH);
+        ctx.clip();
+        ctx.translate(boxX + boxW / 2, boxY + boxH / 2);
+        ctx.rotate((angleDeg * Math.PI) / 180);
+        ctx.scale(zoom, zoom);
+        if (angleDeg === 90 || angleDeg === 270) ctx.drawImage(img, -boxH / 2, -boxW / 2, boxH, boxW);
+        else ctx.drawImage(img, -boxW / 2, -boxH / 2, boxW, boxH);
+        ctx.restore();
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
+    }
+
+    async function generateA4IDCard() {
+        const frontFile = document.getElementById('idFront').files[0];
+        const backFile = document.getElementById('idBack').files[0];
+        const previewBox = document.getElementById('a4PreviewContainer');
+        const canvas = document.getElementById('a4Canvas');
+        const ctx = canvas.getContext('2d');
+
+        if (!frontFile && !backFile) { previewBox.style.display = 'none'; return; }
+        previewBox.style.display = 'block';
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 2;
+
+        if (frontFile) {
+            const frontImg = await loadImageFromFile(frontFile);
+            drawTransformedCard(ctx, frontImg, 85, 80, 505, 320, frontAngle, parseFloat(document.getElementById('frontZoom').value) || 1);
+        }
+        if (backFile) {
+            const backImg = await loadImageFromFile(backFile);
+            drawTransformedCard(ctx, backImg, 650, 80, 505, 320, backAngle, parseFloat(document.getElementById('backZoom').value) || 1);
+        }
+    }
+
+    function getCanvasBlob(canvas) {
+        return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/png'));
+    }
+
+    async function uploadBlobOrFile(fileOrBlob, originalName) {
+        const fileName = `${Date.now()}_${originalName.replace(/\s+/g, '_')}`;
+        const { error } = await dbClient.storage.from('rvs-files').upload(fileName, fileOrBlob, { contentType: fileOrBlob.type || 'image/png' });
+        if (error) throw error;
+        const { data: urlData } = dbClient.storage.from('rvs-files').getPublicUrl(fileName);
+        return urlData.publicUrl;
+    }
+</script>
