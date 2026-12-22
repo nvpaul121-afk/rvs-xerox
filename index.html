@@ -131,7 +131,6 @@
                 🔒 <strong>భద్రతా హామీ:</strong> మీ గోప్యత కోసం మీరు అప్‌లోడ్ చేసిన డాక్యుమెంట్లు <strong>24 గంటల తర్వాత</strong> ఆటోమేటిక్‌గా సర్వర్ నుండి డిలీట్ చేయబడతాయి.
             </div>
             
-            <!-- STEP 1: DOCUMENT UPLOAD -->
             <form id="step1Form" onsubmit="proceedToPayment(event)">
                 <div class="form-group">
                     <label>కస్టమర్ పేరు (Name)</label>
@@ -237,26 +236,38 @@
     </div>
 
     <script>
-        const SUPABASE_URL = "https://supabase.co";
-        const SUPABASE_KEY = "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ";
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        var SUPABASE_URL = "https://supabase.co";
+        var SUPABASE_KEY = "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ";
+        var supabaseClient = null;
+
+        var RATES = { bw: 3, color: 15, idcard: 30, upi: '9133665887-3@ybl' };
+        var frontAngle = 0;
+        var backAngle = 0;
+        var pendingOrderDraft = null;
+
+        try {
+            if (window.supabase) {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            }
+        } catch (e) {
+            console.error("Supabase init error:", e);
+        }
 
         if (window.pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
         }
 
-        let RATES = { bw: 3, color: 15, idcard: 30, upi: '9133665887-3@ybl' };
-        let frontAngle = 0, backAngle = 0;
-        let pendingOrderDraft = null;
-
         async function loadRatesFromDB() {
             try {
+                if (!supabaseClient) return;
                 const { data } = await supabaseClient.from('app_config').select('rates').eq('id', 1).single();
                 if (data && data.rates) {
                     RATES = data.rates;
                     if (!RATES.upi || RATES.upi === '8522868463@ybl') RATES.upi = '9133665887-3@ybl';
                 }
-            } catch (e) { console.log("Using default rates"); }
+            } catch (e) {
+                console.log("Using default rates");
+            }
         }
         window.onload = loadRatesFromDB;
 
@@ -303,7 +314,7 @@
                     if (!file) { alert("దయచేసి ముందుగా ఫైల్ అప్‌లోడ్ చేయండి!"); return; }
                     const pType = document.getElementById('printType').value;
                     pages = Math.max(1, parseInt(document.getElementById('pages').value) || 1);
-                    total = RATES[pType] * pages * copies;
+                    total = (RATES[pType] || 3) * pages * copies;
                     printTypeLabel = pType === 'bw' ? 'Black & White' : 'Colour Print';
                     document.getElementById('billBreakdownText').textContent = `${printTypeLabel} | ${pages} పేజీలు × ${copies} కాపీలు`;
                 } else {
@@ -311,7 +322,7 @@
                     const back = document.getElementById('idBack').files[0];
                     if (!front || !back) { alert("దయచేసి ID Card ముందు మరియు వెనుక ఫోటోలు రెండూ అప్‌లోడ్ చేయండి!"); return; }
                     await generateA4IDCard();
-                    total = RATES.idcard * copies;
+                    total = (RATES.idcard || 30) * copies;
                     printTypeLabel = "ID Card A4 Top (Front & Back)";
                     document.getElementById('billBreakdownText').textContent = `ID Card A4 Print | ${copies} కాపీలు`;
                 }
