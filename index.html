@@ -447,7 +447,7 @@
                             </div>
                             <div class="form-group">
                                 <label>మీ షాపు UPI ID (PhonePe / GPay / Paytm)</label>
-                                <input type="text" id="setUpiId" placeholder="ఉదా: 8522868463@ybl" required>
+                                <input type="text" id="setUpiId" placeholder="ఉదా: 9133665887-3@ybl" required>
                             </div>
                             <button type="submit" class="btn-primary">రేట్లు & UPI సేవ్ చేయండి</button>
                         </form>
@@ -476,8 +476,8 @@
         // ==========================================
         // మీ SUPABASE వివరాలు ఇక్కడ పేస్ట్ చేయండి
         // ==========================================
-        const SUPABASE_URL = "మీ_SUPABASE_URL_ఇక్కడ_పేస్ట్_చేయండి";
-        const SUPABASE_KEY = "మీ_SUPABASE_ANON_KEY_ఇక్కడ_పేస్ట్_చేయండి";
+        const SUPABASE_URL = "https://lkjjlttgdxgfqtpoqpdy.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ";
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
         if (window.pdfjsLib) {
@@ -581,7 +581,7 @@
 
             pendingOrderDraft = { name, phone, service, pages, copies, total, printTypeLabel };
 
-            const upiId = RATES.upi || '8522868463@ybl';
+            const upiId = RATES.upi || '9133665887-3@ybl';
             const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('RVS Xerox & Prints')}&am=${total}&cu=INR&tn=${encodeURIComponent('Print Order - ' + name)}`;
             const qrApiUrl = `https://qrserver.com{encodeURIComponent(upiUri)}`;
 
