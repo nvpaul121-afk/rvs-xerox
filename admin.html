@@ -46,6 +46,7 @@
             font-weight: bold; letter-spacing: 4px; padding: 8px 16px; border-radius: 6px; user-select: none;
         }
         .btn-primary { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; font-size: 1rem; font-weight: bold; border-radius: 8px; cursor: pointer; }
+        .btn-primary:disabled { background: #94a3b8; }
 
         .admin-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; background: white; padding: 10px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
         .admin-tab { padding: 8px 14px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; background: #e2e8f0; color: #1e293b; }
@@ -87,6 +88,7 @@
         <!-- LOGIN SCREEN -->
         <div id="adminLoginView" class="box">
             <h2 style="text-align:center; color:var(--primary); margin-bottom:15px;">🔐 Admin Login</h2>
+            <p id="dbStatusMsg" style="text-align:center; font-size:0.85rem; color:#2563eb; margin-bottom:10px;">⏳ Supabase కనెక్ట్ అవుతోంది...</p>
             <form onsubmit="handleAdminLogin(event)">
                 <div class="form-group">
                     <label>Username</label>
@@ -104,14 +106,14 @@
                     </div>
                     <input type="text" id="captchaInput" placeholder="పైన కనిపిస్తున్న కోడ్ రాయండి" required>
                 </div>
-                <button type="submit" class="btn-primary">Login</button>
+                <button type="submit" id="loginBtn" class="btn-primary">Login</button>
             </form>
         </div>
 
         <!-- DASHBOARD SCREEN -->
         <div id="adminDashboardView" style="display:none;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
-                <h2 style="color:var(--primary);">📊 RVS Admin Dashboard</h2>
+                <h2 style="color:var(--primary);">📊 RVS Admin Dashboard (Supabase Live)</h2>
                 <div>
                     <button class="btn-sm btn-warn" onclick="cleanupExpiredFiles(true)">🧹 Clean 24h+ Files</button>
                     <button class="btn-sm btn-danger" onclick="logoutAdmin()">🚪 Logout</button>
@@ -192,7 +194,7 @@
             <!-- PANEL 3: STOCK INVENTORY -->
             <div id="stockPanel" class="admin-panel">
                 <div class="box" style="max-width:100%; margin:0 0 20px 0;">
-                    <h3 style="margin-bottom:10px; color:var(--primary);">➕ కొత్త స్టాక్ / వస్తువు చేర్చండి</h3>
+                    <h3 style="margin-bottom:10px; color:var(--primary);">➕ కొత్త స్టాక్ / వస్తువు చేర్చండి (Saved in Supabase)</h3>
                     <form onsubmit="addStockItem(event)" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
                         <input type="text" id="stockName" placeholder="వస్తువు పేరు (ఉదా: A4 Paper Bundle)" required>
                         <input type="number" id="stockQty" placeholder="పరిమాణం (Quantity)" min="0" required>
@@ -220,7 +222,7 @@
             <div id="settingsPanel" class="admin-panel">
                 <div class="settings-grid">
                     <div class="box" style="max-width:100%; margin:0;">
-                        <h3 style="margin-bottom:12px; color:var(--primary);">💲 ప్రింట్ రేట్లు & UPI ID మార్చండి</h3>
+                        <h3 style="margin-bottom:12px; color:var(--primary);">💲 ప్రింట్ రేట్లు & UPI ID (Supabase DB)</h3>
                         <form onsubmit="saveRates(event)">
                             <div class="form-group">
                                 <label>Black & White Print / Xerox (₹ per page)</label>
@@ -236,14 +238,14 @@
                             </div>
                             <div class="form-group">
                                 <label>మీ షాపు UPI ID (PhonePe / GPay / Paytm)</label>
-                                <input type="text" id="setUpiId" value="9133665887-3@ybl" required>
+                                <input type="text" id="setUpiId" required>
                             </div>
-                            <button type="submit" class="btn-primary">రేట్లు & UPI సేవ్ చేయండి</button>
+                            <button type="submit" class="btn-primary">Supabase లో సేవ్ చేయండి</button>
                         </form>
                     </div>
 
                     <div class="box" style="max-width:100%; margin:0;">
-                        <h3 style="margin-bottom:12px; color:var(--primary);">🔑 Admin Username & Password మార్చండి</h3>
+                        <h3 style="margin-bottom:12px; color:var(--primary);">🔑 Admin Username & Password (Supabase DB)</h3>
                         <form onsubmit="saveCredentials(event)">
                             <div class="form-group">
                                 <label>కొత్త Username</label>
@@ -253,7 +255,7 @@
                                 <label>కొత్త Password</label>
                                 <input type="password" id="setNewPass" required>
                             </div>
-                            <button type="submit" class="btn-primary">పాస్‌వర్డ్ అప్‌డేట్ చేయండి</button>
+                            <button type="submit" class="btn-primary">Supabase లో అప్‌డేట్ చేయండి</button>
                         </form>
                     </div>
                 </div>
@@ -262,47 +264,49 @@
     </div>
 
     <script>
+        var SUPABASE_URL = "https://supabase.co";
+        var SUPABASE_KEY = "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ";
+        var dbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
         var ADMIN_CFG = {
-            url: "https://supabase.co",
-            key: "sb_publishable_NkOxFtuGQme0pGKl_geYKQ_Icpxc3EZ",
             rates: { bw: 3, color: 15, idcard: 30, upi: '9133665887-3@ybl' },
             creds: { user: 'admin', pass: 'rvs1234' },
             stock: []
         };
 
-        var dbClient = null;
         var currentCaptcha = "";
         var allOrdersCache = [];
 
-        if (window.supabase) {
-            dbClient = window.supabase.createClient(ADMIN_CFG.url, ADMIN_CFG.key);
-        }
-
         async function loadAppConfigFromDB() {
+            const statusEl = document.getElementById('dbStatusMsg');
             try {
-                if (!dbClient) return;
                 const { data, error } = await dbClient.from('app_config').select('*').eq('id', 1).single();
-                if (!error && data) {
-                    if (data.rates) {
-                        ADMIN_CFG.rates = data.rates;
-                        if (!ADMIN_CFG.rates.upi || ADMIN_CFG.rates.upi === '8522868463@ybl') {
-                            ADMIN_CFG.rates.upi = '9133665887-3@ybl';
-                        }
-                    }
+                if (error) throw error;
+                if (data) {
+                    if (data.rates) ADMIN_CFG.rates = data.rates;
                     if (data.creds) ADMIN_CFG.creds = data.creds;
                     if (data.stock) ADMIN_CFG.stock = data.stock;
+                    statusEl.style.color = "#059669";
+                    statusEl.textContent = "✅ Supabase డేటాబేస్ కనెక్ట్ అయ్యింది";
                 }
-            } catch (e) {}
+            } catch (err) {
+                statusEl.style.color = "#dc2626";
+                statusEl.textContent = "⚠️ DB Notice: " + err.message;
+            }
         }
 
         async function syncAppConfigToDB() {
-            if (!dbClient) return;
-            await dbClient.from('app_config').upsert({
+            const { error } = await dbClient.from('app_config').upsert({
                 id: 1,
                 rates: ADMIN_CFG.rates,
                 creds: ADMIN_CFG.creds,
                 stock: ADMIN_CFG.stock
             });
+            if (error) {
+                alert("Supabase సేవ్ ఎర్రర్: " + error.message);
+                return false;
+            }
+            return true;
         }
 
         window.addEventListener('load', async () => {
@@ -316,7 +320,7 @@
             document.getElementById('captchaDisplay').textContent = currentCaptcha;
         }
 
-        function handleAdminLogin(e) {
+        async function handleAdminLogin(e) {
             e.preventDefault();
             const u = document.getElementById('loginUser').value.trim();
             const p = document.getElementById('loginPass').value.trim();
@@ -328,6 +332,9 @@
                 document.getElementById('captchaInput').value = "";
                 return;
             }
+
+            await loadAppConfigFromDB();
+
             if (u === ADMIN_CFG.creds.user && p === ADMIN_CFG.creds.pass) {
                 document.getElementById('adminLoginView').style.display = 'none';
                 document.getElementById('adminDashboardView').style.display = 'block';
@@ -398,6 +405,10 @@
 
         function renderStockTable() {
             const tbody = document.getElementById('stockTableBody');
+            if (!ADMIN_CFG.stock || ADMIN_CFG.stock.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4">స్టాక్ వివరాలు లేవు. పైన కొత్త స్టాక్ చేర్చండి.</td></tr>';
+                return;
+            }
             tbody.innerHTML = ADMIN_CFG.stock.map((item, idx) => `
                 <tr>
                     <td><strong>${item.name}</strong></td>
@@ -444,8 +455,8 @@
                 idcard: parseInt(document.getElementById('setIdRate').value),
                 upi: document.getElementById('setUpiId').value.trim()
             };
-            await syncAppConfigToDB();
-            alert("కొత్త రేట్లు & UPI ID Supabase లో సేవ్ చేయబడ్డాయి!");
+            const ok = await syncAppConfigToDB();
+            if (ok) alert("కొత్త రేట్లు & UPI ID Supabase లో సేవ్ చేయబడ్డాయి!");
         }
 
         async function saveCredentials(e) {
@@ -454,8 +465,8 @@
                 user: document.getElementById('setNewUser').value.trim(),
                 pass: document.getElementById('setNewPass').value.trim()
             };
-            await syncAppConfigToDB();
-            alert("Username మరియు Password అప్‌డేట్ అయ్యాయి!");
+            const ok = await syncAppConfigToDB();
+            if (ok) alert("Username మరియు Password Supabase లో అప్‌డేట్ అయ్యాయి!");
         }
 
         async function loadAdminData() {
